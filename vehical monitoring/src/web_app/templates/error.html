@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block title %}Error - Vehicle Engine Health Monitoring{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="text-center py-5">
+            <i class="fas fa-exclamation-triangle fa-4x text-danger mb-4"></i>
+            <h1 class="display-4">Oops! Something went wrong</h1>
+            <p class="lead text-muted">{{ error if error else "An unexpected error occurred." }}</p>
+            <div class="mt-4">
+                <a href="{{ url_for('web.index') }}" class="btn btn-primary">
+                    <i class="fas fa-home"></i> Back to Dashboard
+                </a>
+                <button class="btn btn-outline-secondary" onclick="history.back()">
+                    <i class="fas fa-arrow-left"></i> Go Back
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

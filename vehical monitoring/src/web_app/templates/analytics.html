@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics - Vehicle Engine Health Monitoring{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h1 class="mb-4">
+            <i class="fas fa-chart-line"></i> Vehicle Analytics
+        </h1>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h3 class="text-primary">{{ analytics.total_readings }}</h3>
+                <p class="mb-0">Total Readings</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h3 class="text-success">{{ "%.0f"|format(analytics.health_score) }}%</h3>
+                <p class="mb-0">Health Score</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h3 class="text-info">{{ "%.1f"|format(analytics.avg_temperature) }}°C</h3>
+                <p class="mb-0">Avg Temperature</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h3 class="text-warning">{{ "%.1f"|format(analytics.avg_voltage) }}V</h3>
+                <p class="mb-0">Avg Voltage</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-chart-area"></i> Sensor Trends</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="sensorChart" width="400" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-pie-chart"></i> System Health</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="healthChart" width="200" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-table"></i> Recent Sensor Data</h5>
+            </div>
+            <div class="card-body">
+                {% if recent_data %}
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Time</th>
+                                <th>Voltage</th>
+                                <th>Fuel</th>
+                                <th>Oil Quality</th>
+                                <th>Water Level</th>
+                                <th>Speed</th>
+                                <th>Temperature</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for record in recent_data[:10] %}
+                            <tr>
+                                <td>
+                                    <small class="timestamp" data-timestamp="{{ record.timestamp }}">
+                                        {{ record.timestamp }}
+                                    </small>
+                                </td>
+                                <td>{{ "%.1f"|format(record.sensors.voltage) }}V</td>
+                                <td>{{ "%.0f"|format(record.sensors.fuel_level) }}%</td>
+                                <td>{{ "%.0f"|format(record.sensors.oil_quality) }}%</td>
+                                <td>{{ "%.0f"|format(record.sensors.water_level) }}%</td>
+                                <td>{{ "%.0f"|format(record.sensors.speed) }} km/h</td>
+                                <td>{{ "%.0f"|format(record.sensors.temperature) }}°C</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-4">
+                    <i class="fas fa-chart-line fa-3x text-muted mb-3"></i>
+                    <h5>No Data Available</h5>
+                    <p class="text-muted">Generate some sensor data to see analytics</p>
+                    <a href="{{ url_for('web.simulate_page') }}" class="btn btn-primary">
+                        <i class="fas fa-play"></i> Start Simulation
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// Sensor Trends Chart
+const sensorCtx = document.getElementById('sensorChart').getContext('2d');
+const sensorData = {{ recent_data|tojson if recent_data else '[]' }};
+
+const labels = sensorData.slice(0, 20).reverse().map(record => {
+    return new Date(record.timestamp).toLocaleTimeString();
+});
+
+const temperatureData = sensorData.slice(0, 20).reverse().map(record => record.sensors.temperature);
+const voltageData = sensorData.slice(0, 20).reverse().map(record => record.sensors.voltage * 10); // Scale for visibility
+
+new Chart(sensorCtx, {
+    type: 'line',
+    data: {
+        labels: labels,
+        datasets: [{
+            label: 'Temperature (°C)',
+            data: temperatureData,
+            borderColor: 'rgb(255, 99, 132)',
+            backgroundColor: 'rgba(255, 99, 132, 0.1)',
+            tension: 0.1
+        }, {
+            label: 'Voltage (V × 10)',
+            data: voltageData,
+            borderColor: 'rgb(54, 162, 235)',
+            backgroundColor: 'rgba(54, 162, 235, 0.1)',
+            tension: 0.1
+        }]
+    },
+    options: {
+        responsive: true,
+        scales: {
+            y: {
+                beginAtZero: true
+            }
+        }
+    }
+});
+
+// Health Chart
+const healthCtx = document.getElementById('healthChart').getContext('2d');
+new Chart(healthCtx, {
+    type: 'doughnut',
+    data: {
+        labels: ['Healthy', 'Warning', 'Critical'],
+        datasets: [{
+            data: [85, 10, 5],
+            backgroundColor: [
+                'rgb(40, 167, 69)',
+                'rgb(255, 193, 7)',
+                'rgb(220, 53, 69)'
+            ]
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false
+    }
+});
+</script>
+{% endblock %}

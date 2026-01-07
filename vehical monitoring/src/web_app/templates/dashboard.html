@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Vehicle Engine Health Monitoring{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h1 class="mb-4">
+            <i class="fas fa-tachometer-alt"></i> Vehicle Health Dashboard
+        </h1>
+        <div class="alert alert-info">
+            <i class="fas fa-info-circle"></i>
+            This is a demonstration of the Vehicle Engine Health Monitoring System.
+            <a href="{{ url_for('web.simulate_page') }}" class="alert-link">Generate sample data</a> to see the system in action.
+        </div>
+    </div>
+</div>
+
+<!-- System Statistics -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4>{{ stats.total_sensor_records }}</h4>
+                        <p class="mb-0">Sensor Records</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-database fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-warning text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4>{{ stats.total_alerts }}</h4>
+                        <p class="mb-0">Total Alerts</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-exclamation-triangle fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4>{{ stats.total_vehicles }}</h4>
+                        <p class="mb-0">Vehicles</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-car fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-info text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4>{% if stats.connected %}Online{% else %}Offline{% endif %}</h4>
+                        <p class="mb-0">System Status</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-{% if stats.connected %}check-circle{% else %}times-circle{% endif %} fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Current Vehicle Status -->
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-car"></i> Current Vehicle Status - {{ vehicle_id }}</h5>
+            </div>
+            <div class="card-body">
+                {% if recent_data %}
+                    {% set latest = recent_data[0] %}
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="card sensor-card mb-3">
+                                <div class="card-body text-center">
+                                    <i class="fas fa-battery-half fa-2x mb-2 status-{% if latest.sensors.voltage >= 12.0 %}normal{% elif latest.sensors.voltage >= 11.5 %}warning{% else %}danger{% endif %}"></i>
+                                    <h5>{{ "%.1f"|format(latest.sensors.voltage) }}V</h5>
+                                    <p class="mb-0">Battery Voltage</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card sensor-card mb-3">
+                                <div class="card-body text-center">
+                                    <i class="fas fa-gas-pump fa-2x mb-2 status-{% if latest.sensors.fuel_level >= 25 %}normal{% elif latest.sensors.fuel_level >= 10 %}warning{% else %}danger{% endif %}"></i>
+                                    <h5>{{ "%.0f"|format(latest.sensors.fuel_level) }}%</h5>
+                                    <p class="mb-0">Fuel Level</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card sensor-card mb-3">
+                                <div class="card-body text-center">
+                                    <i class="fas fa-thermometer-half fa-2x mb-2 status-{% if latest.sensors.temperature <= 100 %}normal{% elif latest.sensors.temperature <= 110 %}warning{% else %}danger{% endif %}"></i>
+                                    <h5>{{ "%.0f"|format(latest.sensors.temperature) }}°C</h5>
+                                    <p class="mb-0">Engine Temp</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card sensor-card mb-3">
+                                <div class="card-body text-center">
+                                    <i class="fas fa-oil-can fa-2x mb-2 status-{% if latest.sensors.oil_quality >= 50 %}normal{% elif latest.sensors.oil_quality >= 25 %}warning{% else %}danger{% endif %}"></i>
+                                    <h5>{{ "%.0f"|format(latest.sensors.oil_quality) }}%</h5>
+                                    <p class="mb-0">Oil Quality</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card sensor-card mb-3">
+                                <div class="card-body text-center">
+                                    <i class="fas fa-tint fa-2x mb-2 status-{% if latest.sensors.water_level >= 50 %}normal{% elif latest.sensors.water_level >= 25 %}warning{% else %}danger{% endif %}"></i>
+                                    <h5>{{ "%.0f"|format(latest.sensors.water_level) }}%</h5>
+                                    <p class="mb-0">Coolant Level</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card sensor-card mb-3">
+                                <div class="card-body text-center">
+                                    <i class="fas fa-tachometer-alt fa-2x mb-2 status-normal"></i>
+                                    <h5>{{ "%.0f"|format(latest.sensors.speed) }} km/h</h5>
+                                    <p class="mb-0">Current Speed</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="text-muted">
+                        <small>Last updated: <span class="timestamp" data-timestamp="{{ latest.timestamp }}">{{ latest.timestamp }}</span></small>
+                    </div>
+                {% else %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-exclamation-circle fa-3x text-muted mb-3"></i>
+                        <h5>No sensor data available</h5>
+                        <p class="text-muted">Start the simulation to generate data</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <!-- Health Score -->
+        <div class="card mb-3">
+            <div class="card-header">
+                <h5><i class="fas fa-heart"></i> Engine Health Score</h5>
+            </div>
+            <div class="card-body text-center">
+                <div class="health-score text-success">85%</div>
+                <p class="mb-0">Overall Health</p>
+                <div class="progress mt-2">
+                    <div class="progress-bar bg-success" style="width: 85%"></div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Recent Alerts -->
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-bell"></i> Recent Alerts</h5>
+            </div>
+            <div class="card-body">
+                {% if alerts %}
+                    {% for alert in alerts[:3] %}
+                    <div class="alert-item p-2 mb-2 bg-light rounded">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <strong>{{ alert.alert_type|title }}</strong>
+                                <br>
+                                <small>{{ alert.message }}</small>
+                            </div>
+                            <small class="text-muted timestamp" data-timestamp="{{ alert.created_at }}">
+                                {{ alert.created_at }}
+                            </small>
+                        </div>
+                    </div>
+                    {% endfor %}
+                    <a href="{{ url_for('web.alerts_page') }}" class="btn btn-sm btn-outline-primary">View All Alerts</a>
+                {% else %}
+                    <div class="text-center text-muted">
+                        <i class="fas fa-check-circle fa-2x mb-2"></i>
+                        <p class="mb-0">No active alerts</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

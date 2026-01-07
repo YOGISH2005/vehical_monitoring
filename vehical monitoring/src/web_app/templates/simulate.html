@@ -1,0 +1,222 @@
+{% extends "base.html" %}
+
+{% block title %}Data Simulation - Vehicle Engine Health Monitoring{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h1 class="mb-4">
+            <i class="fas fa-play"></i> Data Simulation
+        </h1>
+        <p class="lead">Generate simulated sensor data to test the monitoring system.</p>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-cogs"></i> Simulation Controls</h5>
+            </div>
+            <div class="card-body">
+                <form id="simulationForm">
+                    <div class="mb-3">
+                        <label for="vehicleId" class="form-label">Vehicle ID</label>
+                        <input type="text" class="form-control" id="vehicleId" value="DEMO_VEHICLE_001">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="includeAnomaly">
+                            <label class="form-check-label" for="includeAnomaly">
+                                Include Anomaly (simulate engine problems)
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-play"></i> Generate Single Data Point
+                        </button>
+                        <button type="button" class="btn btn-success" id="startContinuous">
+                            <i class="fas fa-play-circle"></i> Start Continuous Simulation
+                        </button>
+                        <button type="button" class="btn btn-danger" id="stopContinuous" disabled>
+                            <i class="fas fa-stop-circle"></i> Stop Continuous Simulation
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <div class="card mt-3">
+            <div class="card-header">
+                <h5><i class="fas fa-info-circle"></i> Simulation Info</h5>
+            </div>
+            <div class="card-body">
+                <p><strong>Normal Operation:</strong> Generates realistic sensor readings within normal ranges.</p>
+                <p><strong>Anomaly Simulation:</strong> Introduces various engine problems like:</p>
+                <ul>
+                    <li>Battery failure (low voltage)</li>
+                    <li>Fuel leak (rapid fuel loss)</li>
+                    <li>Oil degradation (poor oil quality)</li>
+                    <li>Coolant leak (low water level)</li>
+                    <li>Engine overheating</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-chart-line"></i> Simulation Results</h5>
+            </div>
+            <div class="card-body">
+                <div id="simulationResults">
+                    <div class="text-center text-muted">
+                        <i class="fas fa-play fa-3x mb-3"></i>
+                        <p>Click "Generate Single Data Point" to start simulation</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card mt-3">
+            <div class="card-header">
+                <h5><i class="fas fa-list"></i> Simulation Log</h5>
+            </div>
+            <div class="card-body">
+                <div id="simulationLog" style="height: 200px; overflow-y: auto; background-color: #f8f9fa; padding: 10px; border-radius: 5px;">
+                    <small class="text-muted">Simulation log will appear here...</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let continuousInterval = null;
+
+document.getElementById('simulationForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    generateSingleDataPoint();
+});
+
+document.getElementById('startContinuous').addEventListener('click', function() {
+    startContinuousSimulation();
+});
+
+document.getElementById('stopContinuous').addEventListener('click', function() {
+    stopContinuousSimulation();
+});
+
+function generateSingleDataPoint() {
+    const vehicleId = document.getElementById('vehicleId').value;
+    const includeAnomaly = document.getElementById('includeAnomaly').checked;
+    
+    const data = {
+        vehicle_id: vehicleId,
+        include_anomaly: includeAnomaly
+    };
+    
+    fetch('/api/simulate-data', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(data)
+    })
+    .then(response => response.json())
+    .then(data => {
+        displaySimulationResult(data);
+        logSimulationEvent(data);
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        logSimulationEvent({error: error.message});
+    });
+}
+
+function startContinuousSimulation() {
+    document.getElementById('startContinuous').disabled = true;
+    document.getElementById('stopContinuous').disabled = false;
+    
+    continuousInterval = setInterval(generateSingleDataPoint, 5000); // Every 5 seconds
+    logSimulationEvent({message: 'Continuous simulation started'});
+}
+
+function stopContinuousSimulation() {
+    document.getElementById('startContinuous').disabled = false;
+    document.getElementById('stopContinuous').disabled = true;
+    
+    if (continuousInterval) {
+        clearInterval(continuousInterval);
+        continuousInterval = null;
+    }
+    logSimulationEvent({message: 'Continuous simulation stopped'});
+}
+
+function displaySimulationResult(data) {
+    const resultsDiv = document.getElementById('simulationResults');
+    
+    if (data.error) {
+        resultsDiv.innerHTML = `
+            <div class="alert alert-danger">
+                <i class="fas fa-exclamation-triangle"></i> Error: ${data.error}
+            </div>
+        `;
+        return;
+    }
+    
+    const sensors = data.data.sensors;
+    const anomaly = data.anomaly_result;
+    
+    resultsDiv.innerHTML = `
+        <div class="alert ${anomaly.is_anomaly ? 'alert-warning' : 'alert-success'}">
+            <h6><i class="fas fa-${anomaly.is_anomaly ? 'exclamation-triangle' : 'check-circle'}"></i> 
+                ${anomaly.is_anomaly ? 'Anomaly Detected!' : 'Normal Operation'}
+            </h6>
+            ${anomaly.is_anomaly ? `<p><strong>Type:</strong> ${anomaly.anomaly_type}</p>` : ''}
+            <p><strong>Confidence:</strong> ${(anomaly.confidence * 100).toFixed(1)}%</p>
+        </div>
+        
+        <div class="row">
+            <div class="col-6">
+                <small><strong>Voltage:</strong> ${sensors.voltage.toFixed(1)}V</small><br>
+                <small><strong>Fuel:</strong> ${sensors.fuel_level.toFixed(0)}%</small><br>
+                <small><strong>Oil Quality:</strong> ${sensors.oil_quality.toFixed(0)}%</small>
+            </div>
+            <div class="col-6">
+                <small><strong>Water Level:</strong> ${sensors.water_level.toFixed(0)}%</small><br>
+                <small><strong>Speed:</strong> ${sensors.speed.toFixed(0)} km/h</small><br>
+                <small><strong>Temperature:</strong> ${sensors.temperature.toFixed(0)}°C</small>
+            </div>
+        </div>
+    `;
+}
+
+function logSimulationEvent(data) {
+    const logDiv = document.getElementById('simulationLog');
+    const timestamp = new Date().toLocaleTimeString();
+    
+    let logEntry = '';
+    if (data.error) {
+        logEntry = `<div class="text-danger">[${timestamp}] ERROR: ${data.error}</div>`;
+    } else if (data.message) {
+        logEntry = `<div class="text-info">[${timestamp}] ${data.message}</div>`;
+    } else if (data.anomaly_result) {
+        const anomaly = data.anomaly_result;
+        logEntry = `<div class="text-${anomaly.is_anomaly ? 'warning' : 'success'}">
+            [${timestamp}] ${anomaly.is_anomaly ? 'ANOMALY' : 'NORMAL'}: 
+            ${anomaly.is_anomaly ? anomaly.anomaly_type : 'All systems normal'}
+        </div>`;
+    }
+    
+    logDiv.innerHTML += logEntry;
+    logDiv.scrollTop = logDiv.scrollHeight;
+}
+</script>
+{% endblock %}
